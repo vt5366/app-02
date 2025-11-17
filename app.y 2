@@ -1,0 +1,307 @@
+import streamlit as st
+from datetime import datetime
+import json # Importado, mas não estritamente necessário para JSON na tela
+
+# ------------------------------------------------------
+# TEXTOS DE BASE E FUNÇÕES DE ADAPTAÇÃO
+# ------------------------------------------------------
+
+SIMPLIFY_DICT = {
+    "implementação": "como fazer",
+    "arquitetura": "estrutura",
+    "garantir": "fazer com que",
+    "acessibilidade": "facilidade de acesso",
+    "inclusão": "participação",
+}
+
+
+def simplify_text_and_simulate_ia(text, level="medium"):
+    """
+    Simplifica o texto substituindo palavras difíceis e simula reescrita por IA.
+    """
+    # 1. Aplica a Regra de Negócio (SIMPLIFY_DICT)
+    simplified_text = text
+    for k, v in SIMPLIFY_DICT.items():
+        simplified_text = simplified_text.replace(k, v)
+        
+    # 2. Simulação de LLM/IA para Nível Básico
+    if level == "low":
+        ia_rewrite = "Este é o plano para **fazer** a **estrutura** de conteúdo. Ele **faz com que** todas as pessoas participem e tenham **facilidade de acesso**. É uma mistura de tecnologias Microsoft e Azure."
+        return ia_rewrite
+
+    # 3. Restrição de tamanho para nível médio
+    if len(simplified_text) > 300:
+        return simplified_text[:300] + "..."
+
+    return simplified_text
+
+
+def adapt_title(title, literacy):
+    """Adapta o título conforme o nível de alfabetização."""
+    if literacy == "Básico":
+        return title[:40] + "..."
+    return title
+
+
+def generate_alt(image_name, culture):
+    """Gera ALT dinâmico e culturalmente adaptado."""
+    return f"Descrição da imagem adaptada para a cultura {culture}: {image_name}"
+
+
+# ------------------------------------------------------
+# CONTEÚDO BASE
+# ------------------------------------------------------
+
+CONTENT = {
+    "title": "Implementação da Arquitetura de Conteúdo Adaptativo e Inclusivo",
+    "text": (
+        "Esta seção descreve a implementação da arquitetura que permite a "
+        "adaptação automática de conteúdos conforme a realidade sociocultural "
+        "dos usuários, garantindo inclusão e acessibilidade sem sacrificar equidade. "
+        "A arquitetura combina PowerApps, Dataverse, Azure Cognitive Services e Application Insights."
+    ),
+    "transcription": "Transcrição automática disponível.",
+    "image": "https://picsum.photos/500/300"
+}
+
+# ------------------------------------------------------
+# CONFIGURAÇÃO DO STREAMLIT E INICIALIZAÇÃO
+# ------------------------------------------------------
+
+# Configurações do Streamlit (Azul e Branco simulado)
+st.set_page_config(
+    page_title="Plataforma de Conteúdo Adaptativo",
+    page_icon="🌍",
+    layout="centered",
+    # Cor primária azulada para botões e destaques
+    # Streamlit usa este valor para o primaryColor do tema.
+)
+
+st.title("🌍 Plataforma de Conteúdo Adaptativo e Inclusivo")
+
+# Inicializar estados de sessão (MÁQUINA DE ESTADOS)
+if "user_data" not in st.session_state:
+    st.session_state.user_data = {"name": "Visitante"}
+
+if "preferences" not in st.session_state:
+    st.session_state.preferences = {}
+
+if "logs" not in st.session_state:
+    st.session_state.logs = []
+
+if "step" not in st.session_state:
+    st.session_state.step = 0
+
+# ------------------------------------------------------
+# FUNÇÕES DE NAVEGAÇÃO
+# ------------------------------------------------------
+
+def go_to_step(target_step):
+    st.session_state.step = target_step
+
+def go_to_next_step():
+    st.session_state.step += 1
+
+def go_to_previous_step():
+    # Garante que não volte para um passo negativo
+    if st.session_state.step > 0:
+        st.session_state.step -= 1
+
+# ------------------------------------------------------
+# LÓGICA PASSO A PASSO
+# ------------------------------------------------------
+
+# Passo 0: Tela de Início
+if st.session_state.step == 0:
+    st.subheader("Bem-vindo(a) à Plataforma")
+    st.markdown("Este aplicativo demonstra a adaptação de conteúdo em tempo real com base no perfil do usuário.")
+    st.markdown("**Siga os passos a seguir para ver a adaptação em ação!**")
+    
+    st.info("Passo Atual: Início")
+    
+    # Botão para avançar para o cadastro
+    st.button("🚀 Começar a Configuração", on_click=go_to_next_step, type="primary")
+
+# ------------------------------------------------------
+# Passo 1: Cadastro do Usuário
+# ------------------------------------------------------
+elif st.session_state.step == 1:
+    st.header("Passo 1/4: 👤 Cadastro do Usuário")
+    st.info("Por favor, preencha seus dados para personalizar o registro de logs.")
+
+    col_b_back, col_b_next = st.columns([1, 10])
+    with col_b_back:
+        st.button("◀ Voltar", on_click=go_to_previous_step)
+        
+    with st.form("cadastro_form"):
+        name = st.text_input("Nome Completo", st.session_state.user_data.get("name", ""))
+        email = st.text_input("E-mail", st.session_state.user_data.get("email", ""))
+        sex = st.selectbox("Sexo", ["Não Informado", "Feminino", "Masculino", "Outro"], index=("Não Informado", "Feminino", "Masculino", "Outro").index(st.session_state.user_data.get("sex", "Não Informado")))
+
+        submitted = st.form_submit_button("✅ Salvar e Avançar para Preferências")
+
+        if submitted:
+            new_user_data = {
+                "name": name if name else "Visitante",
+                "email": email,
+                "sex": sex,
+                "registered_at": datetime.utcnow().isoformat()
+            }
+            st.session_state.user_data = new_user_data
+
+            st.session_state.logs.append({
+                "user": st.session_state.user_data["name"],
+                "event": "user_registered",
+                "timestamp": datetime.utcnow().isoformat()
+            })
+            st.success(f"Cadastro de {st.session_state.user_data['name']} salvo!")
+            go_to_next_step()
+            st.rerun() # Recarrega para refletir o novo nome e passo
+
+# ------------------------------------------------------
+# Passo 2: Preferências
+# ------------------------------------------------------
+elif st.session_state.step == 2:
+    st.header("Passo 2/4: 🧑‍💻 Preferências do Usuário")
+    st.info("Defina seu nível de alfabetização e acessibilidade para ver o conteúdo mudar.")
+
+    col_b_back, col_b_next = st.columns([1, 10])
+    with col_b_back:
+        st.button("◀ Voltar", on_click=go_to_previous_step, key="back2")
+        
+    culture = st.selectbox("Selecione a Cultura", ["Brasil", "Portugal", "México", "Estados Unidos"], key="culture_select")
+    language = st.selectbox("Idioma Preferencial", ["Português", "Inglês", "Espanhol"], key="language_select")
+    literacy = st.selectbox("Nível de Alfabetização", ["Básico", "Intermediário", "Avançado"], key="literacy_select")
+
+    st.subheader("Acessibilidade")
+    contrast = st.checkbox("Ativar Alto Contraste (Simulação)", key="contrast_check")
+    large_text = st.checkbox("Ativar Texto Ampliado (Simulação)", key="large_text_check")
+
+    if st.button("💾 Salvar Preferências e Avançar", type="primary"):
+        prefs = {
+            "culture": culture,
+            "language": language,
+            "literacy": literacy,
+            "accessibility": {
+                "contrast": contrast,
+                "large_text": large_text,
+            },
+            "updated_at": datetime.utcnow().isoformat()
+        }
+
+        st.session_state.preferences = prefs
+
+        st.session_state.logs.append({
+            "user": st.session_state.user_data["name"],
+            "event": "preferences_updated",
+            "preferences": prefs,
+            "timestamp": datetime.utcnow().isoformat()
+        })
+
+        st.success("Preferências salvas! Avançando...")
+        go_to_next_step()
+        st.rerun()
+
+
+# ------------------------------------------------------
+# Passo 3: Conteúdo Adaptado
+# ------------------------------------------------------
+elif st.session_state.step == 3:
+    st.header("Passo 3/4: 📘 Conteúdo Adaptado ao Usuário")
+    st.info("Veja como o conteúdo foi transformado com base em suas escolhas.")
+
+    # Verifica se há preferências
+    if not st.session_state.preferences:
+        st.warning("⚠️ Volte e configure suas preferências no Passo 2.")
+        st.button("◀ Voltar ao Passo 2", on_click=lambda: go_to_step(2), key="back3_warn")
+    else:
+        prefs = st.session_state.preferences
+        
+        col_b_back, col_b_next = st.columns([1, 10])
+        with col_b_back:
+            st.button("◀ Voltar", on_click=go_to_previous_step, key="back3")
+            
+        # APLICAÇÃO DE REGRAS DE ADAPTAÇÃO
+        adapted_title = adapt_title(CONTENT["title"], prefs["literacy"])
+        
+        adapted_text = simplify_text_and_simulate_ia(
+            CONTENT["text"],
+            level="low" if prefs["literacy"] == "Básico" else "medium"
+        )
+        alt_text = generate_alt("imagem_exemplo", prefs["culture"])
+
+        # SIMULAÇÃO DE ESTILOS DE ACESSIBILIDADE
+        
+        if prefs["accessibility"]["contrast"]:
+            st.markdown("---")
+            st.markdown("### ⚠️ MODO ALTO CONTRASTE ATIVADO ⚠️")
+            st.markdown("---")
+
+        if prefs["accessibility"]["large_text"]:
+            size = 20
+            st.markdown(f'<p style="font-size:{size}px;">**Título:** {adapted_title}</p>', unsafe_allow_html=True)
+            st.image(CONTENT["image"], caption=alt_text)
+            st.markdown(f'<p style="font-size:{size}px;">**Texto Adaptado:** {adapted_text}</p>', unsafe_allow_html=True)
+        else:
+            st.subheader(adapted_title)
+            st.image(CONTENT["image"], caption=alt_text)
+            st.write("### 📝 Texto Adaptado")
+            st.write(adapted_text)
+
+        # OUTRAS FUNCIONALIDADES
+        st.write("### 🎧 Legenda / Transcrição")
+        st.info(CONTENT["transcription"])
+
+        st.button("▶ Ouvir (Simulado TTS)", help="Simulação de Text-to-Speech")
+
+        st.subheader("Regras Aplicadas")
+        rules = {
+            "culture_rule": prefs["culture"],
+            "literacy_rule": prefs["literacy"],
+            "language_rule": prefs["language"],
+            "accessibility": prefs["accessibility"],
+        }
+        st.json(rules)
+
+        st.session_state.logs.append({
+            "user": st.session_state.user_data["name"],
+            "event": "content_adapted",
+            "rules": rules,
+            "timestamp": datetime.utcnow().isoformat()
+        })
+        
+        # Botão para o próximo passo
+        st.markdown("---")
+        st.button("▶ Avançar para Governança", on_click=go_to_next_step, type="primary")
+
+
+# ------------------------------------------------------
+# Passo 4: Governança
+# ------------------------------------------------------
+elif st.session_state.step == 4:
+    st.header("Passo 4/4: ⚖️ Equidade e Governança")
+    st.info("Veja os indicadores de acessibilidade e o registro de todas as adaptações.")
+
+    col_b_back, col_b_next = st.columns([1, 10])
+    with col_b_back:
+        st.button("◀ Voltar", on_click=go_to_previous_step, key="back4")
+        
+    indicators = {
+        "WCAG": "Compatível (Simulação)",
+        "TTS Disponível": True,
+        "Contraste Ativado": st.session_state.preferences.get("accessibility", {}).get("contrast", False),
+        "Usuário Logado": st.session_state.user_data["name"]
+    }
+
+    st.subheader("Indicadores de Acessibilidade")
+    st.json(indicators)
+
+    st.subheader("📜 Logs da Adaptação (últimos 15)")
+    if st.session_state.logs:
+        st.json(st.session_state.logs[-15:])
+    else:
+        st.info("Nenhum log registrado ainda.")
+        
+    st.markdown("---")
+    # Botão para recomeçar o processo
+    st.button("🔄 Recomeçar (Voltar ao Início)", on_click=lambda: go_to_step(0))
